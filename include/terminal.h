@@ -2,11 +2,10 @@
 #define TERMINAL_H
 
 #include "types.h"
-#include "keyboard.h"
 
-#define MAX_BUFFER_LINES 1024       // Adjust this as needed for terminal history
-#define VGA_WIDTH  80              // Define VGA_WIDTH here as a constant
-#define VGA_HEIGHT 25             // Define VGA_HEIGHT here as a constant
+#define VGA_WIDTH        80
+#define VGA_HEIGHT       25
+#define MAX_BUFFER_LINES 256   // Lines of scrollback history kept in memory
 
 // VGA text mode color constants
 enum vga_color {
@@ -28,29 +27,25 @@ enum vga_color {
     VGA_WHITE = 15,
 };
 
-// Terminal functions
-void terminal_initialize(void);
+// Setup
+void terminal_initialize(void);   // Reset everything (color back to white on black)
+void terminal_clear(void);        // Clear screen and history, keep the current color
 void terminal_setcolor(uint8_t color);
-void terminal_scroll_up(void);
-void terminal_scroll_down(void);
-void terminal_update_display(void);
-void terminal_putchar(char c);
+uint8_t terminal_getcolor(void);
+
+// Output
+void terminal_putchar(char c);    // Handles '\n' (new line) and '\b' (erase previous char)
 void terminal_writestring(const char* data);
 void terminal_writeint(int num);
 void terminal_writehex(uint32_t num);
 void terminal_writechar(char c);
 
-// Color and VGA entry functions
+// Scrollback (Up/Down arrow keys)
+void terminal_scroll_up(void);    // Show older lines
+void terminal_scroll_down(void);  // Show newer lines
+
+// Color and VGA entry helpers
 uint8_t make_color(enum vga_color fg, enum vga_color bg);
 uint16_t make_vgaentry(char c, uint8_t color);
-
-// Keyboard and terminal buffer configuration
-#define KEYBOARD_DATA_PORT 0x60
-#define KEYBOARD_STATUS_PORT 0x64
-
-// Scroll and display-related extern declarations (for use across other files)
-extern size_t scroll_offset;      // Current scroll offset for the terminal
-extern size_t total_lines;        // Total lines currently in the terminal buffer
-extern uint16_t line_buffer[MAX_BUFFER_LINES][VGA_WIDTH];  // Consistent array size
 
 #endif /* TERMINAL_H */

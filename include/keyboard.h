@@ -1,25 +1,20 @@
-// keyboard.h
 #ifndef KEYBOARD_H
 #define KEYBOARD_H
 
-#include "types.h" // Include this if you have custom definitions for uint8_t and size_t
-#include "terminal.h"
+#include "types.h"
 
-// IO ports
-#define KEYBOARD_DATA_PORT 0x60
+// PS/2 controller ports
+#define KEYBOARD_DATA_PORT   0x60
+#define KEYBOARD_STATUS_PORT 0x64
 
-// Keyboard scan codes (basic set)
-#define SC_ENTER     0x1C
-#define SC_BACKSPACE 0x0E
+// Size of the shell's command line buffer
 #define SC_CMD_BUF_SIZE 256
 
-// Command buffer
+// Command buffer (defined in kernel.c)
 extern char cmd_buffer[SC_CMD_BUF_SIZE];
 extern size_t cmd_buffer_pos;
 
-// Function declarations
-void keyboard_handler();
-void process_command();  // Assuming process_command() is implemented elsewhere
-void terminal_putchar(char c);  // Assuming terminal_putchar() is implemented elsewhere
+// Reads one scancode from the keyboard and handles it
+void keyboard_handler(void);
 
 #endif // KEYBOARD_H
