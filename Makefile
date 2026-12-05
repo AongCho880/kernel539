@@ -1,32 +1,53 @@
-ASM=nasm
-CC=gcc
-LD=ld
+ASM = nasm
+CC  = gcc
+LD  = ld
 
-# Flags for assembler, compiler, and linker
-ASMFLAGS=-f elf32
-CFLAGS=-m32 -ffreestanding -O2 -c -Wall -Wextra -fno-exceptions -fno-stack-protector -nostdlib -nostdinc
-LDFLAGS=-m elf_i386 -T linker.ld -nostdlib
+ASMFLAGS = -f elf32
+CFLAGS   = -m32 -ffreestanding -fno-pie -O2 -Wall -Wextra -fno-exceptions \
+           -fno-stack-protector -nostdlib -nostdinc
+LDFLAGS  = -m elf_i386 -T linker.ld -nostdlib
 
-# Object files
-OBJECTS= boot/boot.o kernel/kernel.o modules/keyboard.o modules/terminal.o
-# Default target to build the kernel binary
-all: 539kernel.bin
+KERNEL  = 539kernel.bin
+ISO     = 539kernel.iso
+OBJECTS = boot/boot.o kernel/kernel.o modules/keyboard.o modules/terminal.o
+HEADERS = $(wildcard include/*.h)
 
-# Link object files into the final binary
-539kernel.bin: $(OBJECTS)
-	$(LD) $(LDFLAGS) $(OBJECTS) -o 539kernel.bin
+QEMU = qemu-system-i386
 
-# Compile C source files into object files
-%.o: %.c
+# Build the kernel binary (default)
+all: $(KERNEL)
+
+$(KERNEL): $(OBJECTS) linker.ld
+	$(LD) $(LDFLAGS) $(OBJECTS) -o $@
+
+%.o: %.c $(HEADERS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Compile assembly source files into object files
 %.o: %.asm
 	$(ASM) $(ASMFLAGS) $< -o $@
 
-# Clean up build files
-clean:
-	rm -f *.o $(OBJECTS) 539kernel.bin
+# Boot the kernel in QEMU
+run: $(KERNEL)
+	$(QEMU) -kernel $(KERNEL)
 
-# Declare phony targets
-.PHONY: all clean
+# Boot paused and wait for GDB on localhost:1234
+debug: $(KERNEL)
+	$(QEMU) -kernel $(KERNEL) -s -S &
+	gdb $(KERNEL) -ex "target remote localhost:1234" -ex "break kernel_main" -ex "continue"
+
+# Bootable GRUB ISO (needs grub-pc-bin and xorriso)
+iso: $(ISO)
+
+$(ISO): $(KERNEL) boot/grub/grub.cfg
+	mkdir -p isodir/boot/grub
+	cp $(KERNEL) isodir/boot/$(KERNEL)
+	cp boot/grub/grub.cfg isodir/boot/grub/grub.cfg
+	grub-mkrescue -o $(ISO) isodir
+
+run-iso: $(ISO)
+	$(QEMU) -cdrom $(ISO)
+
+clean:
+	rm -rf $(OBJECTS) $(KERNEL) $(ISO) isodir
+
+.PHONY: all run debug iso run-iso clean

@@ -26,7 +26,7 @@ int strcmp(const char* s1, const char* s2) {
 
 
 // Command processing
-void process_command() {
+void process_command(void) {
     cmd_buffer[cmd_buffer_pos] = '\0';
     terminal_writestring("\n");
 
@@ -39,21 +39,25 @@ void process_command() {
         terminal_writestring("  exit     - Exit and halt the system \n");
     }
     else if (strcmp(cmd_buffer, "clear") == 0) {
-        terminal_initialize();
+        terminal_clear();   // Keeps the current text color
+        terminal_writestring("> ");
+        cmd_buffer_pos = 0;
+        return;
     }
     else if (strcmp(cmd_buffer, "color") == 0) {
-        static uint8_t current_color = VGA_WHITE;
-        current_color = (current_color + 1) % 16;
-        terminal_setcolor(make_color(current_color, VGA_BLACK));
+        // Cycle foreground colors 1..15, skipping black (invisible on the black background)
+        uint8_t fg = (terminal_getcolor() & 0x0F) % 15 + 1;
+        terminal_setcolor(make_color((enum vga_color)fg, VGA_BLACK));
+        terminal_writestring("Text color changed.\n");
     }
     else if (strcmp(cmd_buffer, "about") == 0) {
         terminal_writestring("539kernel - A simple educational kernel \n");
-        terminal_writestring("Version 1.0 \n");
+        terminal_writestring("Version 1.1 \n");
         terminal_writestring("Features: \n");
         terminal_writestring("- Basic command line interface \n");
-        terminal_writestring("- Keyboard input \n");
+        terminal_writestring("- Keyboard input (Shift and Caps Lock) \n");
         terminal_writestring("- Color text support \n");
-        terminal_writestring("- Screen scrolling \n");
+        terminal_writestring("- Screen scrolling with history (Up/Down arrows) \n");
     }
     else if (strcmp(cmd_buffer, "exit") == 0) {
         exit_kernel();
@@ -69,7 +73,7 @@ void process_command() {
 }
 
 // Exit Kernel
-void exit_kernel() {
+void exit_kernel(void) {
     terminal_initialize();
     terminal_writestring("System halted. Press reset to restart.\n");
     while (1) {
@@ -80,7 +84,7 @@ void exit_kernel() {
 
 
 // Main kernel function
-void kernel_main() {
+void kernel_main(void) {
     terminal_initialize();
     terminal_writestring("Welcome to 539kernel!\n");
     terminal_writestring("Type 'help' for available commands\n");
